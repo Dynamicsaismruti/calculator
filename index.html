@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Colorful Calculator</title>
+<style>
+  :root{
+    --bg:#0f1226;
+    --panel:#1a1e3a;
+    --key:#24294f;
+    --key-hover:#2f3566;
+    --op:#6b8afd;
+    --op-hover:#87a0ff;
+    --accent:#00d1b2;
+    --accent-hover:#25e0c4;
+    --danger:#ff5c7c;
+    --text:#f7f9ff;
+    --muted:#b9c0ff;
+    --shadow: 0 10px 25px rgba(0,0,0,.35);
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    background:
+      radial-gradient(1200px 600px at 15% 10%, rgba(107,138,253,.15), transparent 60%),
+      radial-gradient(800px 800px at 85% 20%, rgba(0,209,178,.12), transparent 60%),
+      radial-gradient(1000px 600px at 50% 100%, rgba(255,92,124,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    display:grid;
+    place-items:center;
+    padding:24px;
+  }
+
+  .calc{
+    width:min(92vw, 380px);
+    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)) , var(--panel);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:24px;
+    box-shadow: var(--shadow);
+    overflow:hidden;
+  }
+
+  .brand{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; font-size:14px; letter-spacing:.4px; color:var(--muted);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .theme-dots{ display:flex; gap:6px; }
+  .dot{ width:10px; height:10px; border-radius:50%; opacity:.9 }
+  .dot.op{ background:var(--op); }
+  .dot.acc{ background:var(--accent); }
+  .dot.dan{ background:var(--danger); }
+
+  .screen{
+    padding:18px 16px 8px 16px;
+    min-height:112px;
+    display:grid; gap:6px;
+  }
+  .history{
+    min-height:22px;
+    color:var(--muted);
+    text-align:right;
+    font-size:14px;
+    letter-spacing:.3px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .output{
+    text-align:right;
+    font-size:36px;
+    font-weight:600;
+    line-height:1.2;
+    word-break:break-all;
+  }
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:10px;
+    padding:16px;
+    background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.04));
+  }
+
+  button.key{
+    appearance:none; border:none; outline:none;
+    padding:18px 12px;
+    font-size:18px; font-weight:600;
+    border-radius:14px;
+    background:var(--key);
+    color:var(--text);
+    cursor:pointer;
+    transition: transform .06s ease, background .15s ease, box-shadow .15s ease, filter .15s ease;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25);
+  }
+  button.key:hover{ background:var(--key-hover); filter:brightness(1.03); }
+  button.key:active{ transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+
+  .key.op{ background:var(--op); color:#081226; }
+  .key.op:hover{ background:var(--op-hover); }
+  .key.equal{ background:var(--accent); color:#041b17; grid-column: span 2; }
+  .key.equal:hover{ background:var(--accent-hover); }
+  .key.util{ background:#2b315f; color:var(--muted); }
+  .key.util:hover{ background:#343b72; }
+  .key.danger{ background:var(--danger); color:#2b0610; }
+  .key.danger:hover{ filter:brightness(1.05); }
+
+  .footer{
+    padding:10px 14px 16px; text-align:center; font-size:12px; color:var(--muted);
+  }
+
+  /* Small screens */
+  @media (max-width:360px){
+    .output{ font-size:32px; }
+    button.key{ padding:16px 10px; font-size:17px; }
+  }
+</style>
+</head>
+<body>
+  <div class="calc" id="calc">
+    <div class="brand">
+      <span><strong>Calc+</strong> • Color Edition</span>
+      <div class="theme-dots" title="Theme swatches">
+        <span class="dot op"></span>
+        <span class="dot acc"></span>
+        <span class="dot dan"></span>
+      </div>
+    </div>
+
+    <div class="screen" aria-live="polite">
+      <div class="history" id="history"></div>
+      <div class="output" id="output">0</div>
+    </div>
+
+    <div class="keys" id="keys">
+      <button class="key util" data-action="clear">AC</button>
+      <button class="key util" data-action="invert">±</button>
+      <button class="key util" data-action="percent">%</button>
+      <button class="key op" data-op="÷">÷</button>
+
+      <button class="key" data-num="7">7</button>
+      <button class="key" data-num="8">8</button>
+      <button class="key" data-num="9">9</button>
+      <button class="key op" data-op="×">×</button>
+
+      <button class="key" data-num="4">4</button>
+      <button class="key" data-num="5">5</button>
+      <button class="key" data-num="6">6</button>
+      <button class="key op" data-op="−">−</button>
+
+      <button class="key" data-num="1">1</button>
+      <button class="key" data-num="2">2</button>
+      <button class="key" data-num="3">3</button>
+      <button class="key op" data-op="+">+</button>
+
+      <button class="key" data-num="0" style="grid-column: span 2;">0</button>
+      <button class="key" data-action="dot">.</button>
+      <button class="key equal" data-action="equals">=</button>
+    </div>
+
+    <div class="footer">Keyboard: 0–9, + − × ÷, %, Enter, Backspace, Esc</div>
+  </div>
+
+<script>
+(function(){
+  const output = document.getElementById('output');
+  const historyEl = document.getElementById('history');
+  const keys = document.getElementById('keys');
+
+  let a = null;          // first operand
+  let b = null;          // second operand (as you type)
+  let op = null;         // operator
+  let justEvaluated = false;
+
+  const maxLen = 18;
+
+  function format(n){
+    if (n === Infinity || n === -Infinity || Number.isNaN(n)) return 'Error';
+    // limit precision nicely
+    const s = Math.abs(n) >= 1e12 || (Math.abs(n) > 0 && Math.abs(n) < 1e-9)
+      ? n.toExponential(8)
+      : n.toLocaleString(undefined, { maximumFractionDigits: 10 });
+    return s.length > maxLen ? n.toExponential(8) : s;
+  }
+
+  function setOutput(txt){ output.textContent = txt; }
+  function setHistory(txt){ historyEl.textContent = txt || ''; }
+
+  function appendDigit(d){
+    if (justEvaluated && !op){ // starting fresh
+      a = null; b = null;
+      justEvaluated = false;
+      setHistory('');
+      setOutput('0');
+    }
+    let current = (op ? (b ?? '0') : (a ?? '0')).toString();
+    if (current.replace('-', '').length >= maxLen) return;
+
+    if (current === '0' && d !== '.'){
+      current = d;
+    }else{
+      current += d;
+    }
+    if (op){ b = current; }
+    else   { a = current; }
+    setOutput(current);
+  }
+
+  function setOperator(nextOp){
+    if (a === null) a = output.textContent.replace(/,/g,'');
+    if (op && b != null){
+      evaluate(false); // chain operations
+    }
+    op = nextOp;
+    justEvaluated = false;
+    setHistory(`${format(Number(a))} ${op}`);
+  }
+
+  function clearAll(){
+    a = b = op = null;
+    justEvaluated = false;
+    setOutput('0');
+    setHistory('');
+  }
+
+  function invertSign(){
+    if (op && b != null){
+      b = (Number(b) * -1).toString();
+      setOutput(b);
+    }else if (a != null){
+      a = (Number(a) * -1).toString();
+      setOutput(a);
+    }
+  }
+
+  function percent(){
+    if (op && b != null){
+      // Common calc behavior: b% means a * (b/100)
+      b = (Number(a) * (Number(b)/100)).toString();
+      setOutput(format(Number(b)));
+    }else if (a != null){
+      a = (Number(a)/100).toString();
+      setOutput(format(Number(a)));
+    }
+  }
+
+  function addDot(){
+    const target = (op ? (b ?? '0') : (a ?? '0')).toString();
+    if (target.includes('.')) return;
+    appendDigit('.');
+  }
+
+  function backspace(){
+    if (justEvaluated && !op) return;
+    if (op && b != null){
+      b = b.toString().length > 1 ? b.toString().slice(0,-1) : '0';
+      if (b === '0') b = null;
+      setOutput(b ?? '0');
+    }else if (a != null){
+      a = a.toString().length > 1 ? a.toString().slice(0,-1) : '0';
+      if (a === '0') a = null;
+      setOutput(a ?? '0');
+    }
+  }
+
+  function evaluate(showHistory=true){
+    if (a == null) return;
+    const A = Number(a);
+    const B = Number(b ?? a);
+    let res = A;
+
+    switch(op){
+      case '+': res = A + B; break;
+      case '−': res = A - B; break;
+      case '×': res = A * B; break;
+      case '÷': res = B === 0 ? Infinity : A / B; break;
+      default:  res = Number(a);
+    }
+
+    if (showHistory && op){
+      setHistory(`${format(A)} ${op} ${format(B)} =`);
+    }
+    a = res.toString();
+    b = null;
+    op = null;
+    setOutput(format(res));
+    justEvaluated = true;
+  }
+
+  // Click handlers
+  keys.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button.key');
+    if (!btn) return;
+
+    const num = btn.getAttribute('data-num');
+    const operator = btn.getAttribute('data-op');
+    const action = btn.getAttribute('data-action');
+
+    if (num !== null) appendDigit(num);
+    else if (operator) setOperator(operator);
+    else if (action === 'clear') clearAll();
+    else if (action === 'invert') invertSign();
+    else if (action === 'percent') percent();
+    else if (action === 'dot') addDot();
+    else if (action === 'equals') evaluate();
+  });
+
+  // Keyboard support
+  document.addEventListener('keydown', (e)=>{
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) appendDigit(k);
+    else if (k === '.') addDot();
+    else if (k === '+' ) setOperator('+');
+    else if (k === '-' ) setOperator('−');
+    else if (k === '*' ) setOperator('×');
+    else if (k === '/' ) setOperator('÷');
+    else if (k === '%' ) percent();
+    else if (k === 'Enter' || k === '=') evaluate();
+    else if (k === 'Backspace') backspace();
+    else if (k === 'Escape') clearAll();
+  });
+})();
+</script>
+</body>
+</html>
